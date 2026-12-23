@@ -6,6 +6,8 @@ your own domains. One static Linux binary, one SQLite file.
 Maillet is a private developer tool. It is not a public mail host or a Gmail replacement:
 there is no webmail, IMAP or POP3.
 
+Website: <https://maillet-eta.vercel.app>
+
 ## Features
 
 - Multiple domains, addresses, aliases and catch-all, with generated DNS records
