@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f6f1e7;
+  --color-ink: #16202e;
+  --color-soft: #55606f;
+  --color-post: #c8372d;
+  --color-air: #2450a6;
+  --color-card: #fffdf8;
+  --color-line: #ddd3bf;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); }
+.airmail {
+  height: 8px;
+  background: repeating-linear-gradient(-45deg,
+    var(--color-post) 0 18px, var(--color-paper) 18px 30px,
+    var(--color-air) 30px 48px, var(--color-paper) 48px 60px);
+}
+pre { overflow-x: auto; }
+html { scroll-behavior: smooth; }
