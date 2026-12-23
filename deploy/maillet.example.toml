@@ -1,0 +1,47 @@
+# Maillet configuration. Every section and key is optional except admin.key_hash.
+
+[server]
+hostname = "mail.example.com"             # MX target, HELO name, Message-ID domain
+database = "/var/lib/maillet/maillet.db"
+worker_threads = 2
+
+[api]
+listen = "127.0.0.1:8080"                 # keep on loopback behind a reverse proxy,
+# tls_cert = "/etc/maillet/tls/fullchain.pem"   # or serve HTTPS directly
+# tls_key  = "/etc/maillet/tls/privkey.pem"
+
+[admin]
+key_hash = ""                             # from `maillet admin-key`
+
+[smtp]
+listen = "0.0.0.0:25"
+# tls_cert = "/etc/maillet/tls/fullchain.pem"   # enables STARTTLS
+# tls_key  = "/etc/maillet/tls/privkey.pem"
+max_message_bytes = 5242880
+max_connections = 32
+max_recipients = 20
+timeout_seconds = 60
+
+[delivery]
+mode = "direct"                           # "direct" or "relay"
+direct_tls = "opportunistic"              # or "require" (verified TLS only)
+concurrency = 4
+max_attempts = 8
+retry_base_seconds = 60                   # delay doubles after each temporary failure
+retry_max_seconds = 21600
+expire_seconds = 172800
+timeout_seconds = 60
+
+# [delivery.relay]                        # used when mode = "relay"
+# host = "smtp.provider.example"
+# port = 587
+# tls = "starttls"                        # or "implicit" (port 465)
+# username = "apikey"
+# password = ""                           # better: MAILLET_RELAY_PASSWORD
+
+[retention]
+inbound_days = 30
+max_messages_per_mailbox = 1000
+outbound_body_seconds = 86400             # sensitive messages are purged immediately
+outbound_log_days = 30
+cleanup_interval_seconds = 60

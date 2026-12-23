@@ -1,0 +1,48 @@
+[package]
+name = "maillet"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Lightweight self-hosted email API for OTPs, notifications and inbound mail"
+repository = "https://github.com/CuriouserLabs/maillet-rs"
+
+[dependencies]
+argon2 = "0.5"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio", "query", "matched-path"] }
+base64 = "0.23.1"
+hickory-resolver = { version = "0.26", default-features = false, features = ["system-config", "tokio"] }
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "hostname", "tokio1-rustls", "rustls", "ring", "webpki-roots", "dkim"] }
+mail-parser = { version = "0.11", default-features = false }
+rand = "0.8"
+rsa = { version = "0.9", features = ["pem"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10"
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "io-util"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+toml = "1.2.3"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["fmt", "json", "env-filter", "std"] }
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring", "pem"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+tempfile = "3.27.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+# RSA key generation is unusably slow unoptimized.
+[profile.dev.package.rsa]
+opt-level = 3
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+[profile.dev.package.argon2]
+opt-level = 3
+[profile.dev.package.blake2]
+opt-level = 3

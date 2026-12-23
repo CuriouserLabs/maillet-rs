@@ -1,0 +1,9 @@
+/target
+/data
+*.db
+*.db-*
+/maillet.toml
+.env*
+web/node_modules
+web/.next
+web/.vercel

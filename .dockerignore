@@ -1,0 +1,5 @@
+target
+web
+data
+.git
+*.db*

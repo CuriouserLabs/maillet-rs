@@ -1,0 +1,75 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.arch }}-unknown-linux-musl
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.arch }}-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo test --release --locked --target "$TARGET"
+      - run: cargo build --release --locked --target "$TARGET"
+      - name: Smoke test and measure the static binary
+        run: |
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q dkimpy
+          /tmp/venv/bin/python scripts/smoke.py "target/$TARGET/release/maillet" "measure-${{ matrix.arch }}.json"
+          cat "measure-${{ matrix.arch }}.json" >> "$GITHUB_STEP_SUMMARY"
+      - name: Package
+        run: |
+          mkdir -p dist/maillet
+          cp "target/$TARGET/release/maillet" README.md LICENSE deploy/maillet.example.toml deploy/maillet.service dist/maillet/
+          cp -r docs dist/maillet/
+          tar -C dist -czf "maillet-linux-${{ matrix.arch }}.tar.gz" maillet
+          sha256sum "maillet-linux-${{ matrix.arch }}.tar.gz" > "maillet-linux-${{ matrix.arch }}.tar.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maillet-${{ matrix.arch }}
+          path: |
+            maillet-linux-*.tar.gz*
+            measure-*.json
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "tag $GITHUB_REF_NAME does not match Cargo version $tag"; exit 1
+          fi
+          {
+            echo "Static Linux binaries (musl). Verify with: sha256sum -c <file>.sha256"
+            echo
+            echo "Measured by scripts/smoke.py on the build runner:"
+            echo
+            echo "| arch | binary MiB | idle MiB | after 500 in + 500 out MiB |"
+            echo "|---|---|---|---|"
+            for f in out/measure-*.json; do
+              arch=$(basename "$f" .json); arch=${arch#measure-}
+              jq -r --arg a "$arch" '"| \($a) | \(.binary_mib) | \(.idle_mib) | \(.after_load_mib) |"' "$f"
+            done
+          } > notes.md
+          gh release create "$tag" out/maillet-linux-* out/measure-*.json --title "Maillet $tag" --notes-file notes.md --target "$GITHUB_SHA"

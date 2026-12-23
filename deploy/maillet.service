@@ -1,0 +1,38 @@
+[Unit]
+Description=Maillet email service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=maillet
+Group=maillet
+ExecStartPre=/usr/local/bin/maillet check --config /etc/maillet/maillet.toml
+ExecStart=/usr/local/bin/maillet --config /etc/maillet/maillet.toml
+# Optional secrets, e.g. MAILLET_RELAY_PASSWORD=...
+EnvironmentFile=-/etc/maillet/maillet.env
+StateDirectory=maillet
+StateDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=45
+
+# Port 25 without running as root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
